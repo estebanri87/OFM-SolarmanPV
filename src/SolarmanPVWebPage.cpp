@@ -2,6 +2,7 @@
 
 #include "SolarmanPVWebPage.h"
 #include "NetworkModule.h"
+#include "OpenKNX/Charset.hpp"
 #include "OpenKNX/Network/Webserver/WebRequest.h"
 #include "OpenKNX/Network/Webserver/WebResponse.h"
 #include "OpenKNX/Network/Webserver/Webserver.h"
@@ -46,6 +47,15 @@ namespace
             if ((uint8_t)c < 0x20) continue; // Steuerzeichen haben in der Anzeige nichts verloren
             r += c;
         }
+        return r;
+    }
+
+    // Beschreibung des Kanals aus der ETS (ISO-8859-15) -> UTF-8
+    std::string channelName(uint8_t channelIndex)
+    {
+        const char* s = (const char* )knx.paramData(SPV_ParamBlockOffset + channelIndex * SPV_ParamBlockSize + SPV_DeviceName);
+        std::string r;
+        OpenKNX::Charset::encodeUtf8(r, s, strnlen(s, SPV_DeviceNameLength));
         return r;
     }
 
@@ -305,7 +315,8 @@ void SolarmanPVWebPage::handleStatus(WebRequest& req, WebResponse& res)
         shown++;
         const std::string n = std::to_string(i + 1);
 
-        html += "<h2>Gerät " + n + "</h2>";
+        const std::string name = channelName(i);
+        html += "<h2>Gerät " + n + (name.empty() ? "" : ": " + htmlEscape(name)) + "</h2>";
         html += "<table class='attribute-table'><tbody>";
         html += "<tr id='d" + n + "-ip'><td>Logger</td>";
         if (channel->configured())

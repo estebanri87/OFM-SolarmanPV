@@ -9,7 +9,9 @@
           <Static>
             <Parameters>
               <!-- Ein Kanal = ein Gerät (Wechselrichter oder Batteriespeicher). -->
-              <Parameter Id="%AID%_P-%TT%%CC%000" Name="Device%C%Name" ParameterType="%AID%_PT-Text40Byte" Text="Beschreibung" Value="" />
+              <Parameter Id="%AID%_P-%TT%%CC%000" Name="Device%C%Name" ParameterType="%AID%_PT-Text40Byte" Text="Beschreibung" Value="">
+                <Memory CodeSegment="%MID%" Offset="365" BitOffset="0" />
+              </Parameter>
               <!-- Anzeigename für den Kanal-Tab: Beschreibung, der bei "Suspendiert = Ja"
                    das Zeichen der Kanalauswahl vorangestellt wird. Nur in der ETS. -->
               <Parameter Id="%AID%_P-%TT%%CC%998" Name="CH%C%NameDisplay" ParameterType="%AID%_PT-Text45Byte" Text="Beschreibung (Anzeige)" Value="" Access="Read" op:configTransfer="never" />
