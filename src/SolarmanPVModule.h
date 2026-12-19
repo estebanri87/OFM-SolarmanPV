@@ -2,6 +2,7 @@
 #include "ChannelOwnerModule.h"
 #include "OpenKNX.h"
 #include "SolarmanAssistant.h"
+#include "SolarmanPVWebPage.h"
 
 class SolarmanChannel;
 
@@ -20,6 +21,7 @@ class SolarmanPVModule : public SPVChannelOwnerModule
 
     OpenKNX::Channel* createChannel(uint8_t _channelIndex /* in Makros verwendet, nicht umbenennen */) override;
 
+    void setup() override;
     void loop(bool configured) override;
 
     void showHelp() override;
@@ -43,6 +45,10 @@ class SolarmanPVModule : public SPVChannelOwnerModule
     };
 
     SolarmanAssistant _assistant;
+#if defined(OPENKNX_WEBSERVER) && defined(ARDUINO_ARCH_ESP32)
+    friend class SolarmanPVWebPage;
+    SolarmanPVWebPage _webPage{*this};
+#endif
 
     SolarmanChannel* channelAt(uint8_t index);
 };

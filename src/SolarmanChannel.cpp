@@ -191,6 +191,7 @@ void SolarmanChannel::startNextRequest()
     _lastPollMs = now;
 
     _blockPhase = 0;
+    _pollResult = SolarmanV5Client::Ok;
     _client.beginRead(3, _blockStart[0], _blockWords[0]);
 }
 
@@ -199,6 +200,8 @@ void SolarmanChannel::handleFinished()
     const uint8_t _channelIndex = this->_channelIndex;
     const SolarmanV5Client::Result result = _client.result();
     const bool ok = (result == SolarmanV5Client::Ok);
+    if (ok != _reachable)
+        _statusSeq++;
     _reachable = ok;
 
     // Registerdump zuerst: das Flag gehoert immer zurueckgesetzt, sonst wuerde eine spaetere
@@ -235,6 +238,8 @@ void SolarmanChannel::handleFinished()
             logInfoP("Kanal %d: Logger-Seriennummer ermittelt: %u", _channelIndex + 1,
                      (unsigned)_client.loggerSerial());
         }
+        _lastResult = result;
+        _statusSeq++;
         return;
     }
 
@@ -250,6 +255,8 @@ void SolarmanChannel::handleFinished()
         else
         {
             _blockOk[phase] = false;
+            if (_pollResult == SolarmanV5Client::Ok)
+                _pollResult = ok ? SolarmanV5Client::ErrTooMany : result;
             logDebugP("Kanal %d: Block %d fehlgeschlagen (%s)", _channelIndex + 1, (int)phase,
                       SolarmanV5Client::resultText(result));
         }
@@ -259,6 +266,8 @@ void SolarmanChannel::handleFinished()
         {
             _blockPhase = BLOCK_IDLE;
             publishValues();
+            _lastResult = _pollResult;
+            _statusSeq++;
         }
     }
 }
@@ -423,5 +432,13 @@ bool SolarmanChannel::requestDump(uint16_t start, uint16_t count)
     _dumpStart = start;
     _dumpCount = count;
     _dumpPending = true;
+    return true;
+}
+
+bool SolarmanChannel::requestPoll()
+{
+    if (_client.busy() || _blockPhase != BLOCK_IDLE || _pollIntervalS == 0 || _blockCount == 0)
+        return false;
+    _lastPollMs = 0; // 0 = sofort faellig, siehe startNextRequest()
     return true;
 }

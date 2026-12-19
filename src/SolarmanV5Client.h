@@ -99,6 +99,8 @@ class SolarmanV5Client
     uint32_t loggerSerial() const { return _serial; }
     void setLoggerSerial(uint32_t serial) { _serial = serial; }
     bool configured() const { return _host[0] != 0; }
+    const char* host() const { return _host; }
+    uint16_t port() const { return _port; }
 
     static const char* resultText(Result result);
 

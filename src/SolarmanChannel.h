@@ -28,6 +28,24 @@ class SolarmanChannel : public OpenKNX::Channel
     // Registerdump anfordern (Konsole). false, wenn schon einer laeuft.
     bool requestDump(uint16_t start, uint16_t count);
 
+    // Zustand fuer die Webseite
+    const char* loggerHost() const { return _client.host(); }
+    uint16_t loggerPort() const { return _client.port(); }
+    uint16_t pollIntervalS() const { return _pollIntervalS; }
+    // millis() beim Start der letzten Abfrage, 0 = noch keine
+    uint32_t lastPollMs() const { return _lastPollMs; }
+    // Ergebnis der letzten Abfrage (bei mehreren Bloecken der erste Fehler), Pending = noch keine
+    SolarmanV5Client::Result lastResult() const { return _lastResult; }
+    // zaehlt hoch, wenn eine Abfrage beendet ist oder sich die Erreichbarkeit aendert
+    uint32_t statusSeq() const { return _statusSeq; }
+    // Slot (Index in Spv::SLOTS) der aktiven Zeile rowIndex < activeSlots()
+    uint8_t slotOfRow(uint8_t rowIndex) const { return _rows[rowIndex].slot; }
+    // Aktueller Wert der aktiven Zeile; false, wenn ihr Block nicht gelesen werden konnte
+    bool rowValue(uint8_t rowIndex, float& out) const { return valueOfRow(rowIndex, out); }
+    // Sofortige Abfrage anfordern; sie startet im naechsten loop(). false, wenn gerade eine
+    // Anfrage laeuft oder der Kanal nicht zyklisch abfragt.
+    bool requestPoll();
+
   private:
     // Ein Leseblock deckt hoechstens MAX_BLOCK_WORDS aufeinanderfolgende Register ab.
     // 16 ist der am Deye bestaetigte Wert; groessere Anfragen lehnen manche Logger ab.
@@ -61,6 +79,10 @@ class SolarmanChannel : public OpenKNX::Channel
     bool _reachable = false;
     bool _lastReachable = false;
     bool _statusSent = false;
+
+    SolarmanV5Client::Result _lastResult = SolarmanV5Client::Pending;
+    SolarmanV5Client::Result _pollResult = SolarmanV5Client::Ok;
+    uint32_t _statusSeq = 1;
 
     uint8_t _blockPhase = BLOCK_IDLE;
     uint16_t _raw[MAX_BLOCKS][MAX_BLOCK_WORDS] = {};

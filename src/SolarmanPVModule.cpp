@@ -38,6 +38,14 @@ SolarmanChannel* SolarmanPVModule::channelAt(uint8_t index)
     return static_cast<SolarmanChannel*>(getChannel(index));
 }
 
+void SolarmanPVModule::setup()
+{
+    SPVChannelOwnerModule::setup();
+#if defined(OPENKNX_WEBSERVER) && defined(ARDUINO_ARCH_ESP32)
+    _webPage.setup();
+#endif
+}
+
 void SolarmanPVModule::loop(bool configured)
 {
     // Waehrend einer Assistenten-Messung ruhen die Kanaele. Ein Solarman-Logger beantwortet
@@ -49,6 +57,10 @@ void SolarmanPVModule::loop(bool configured)
     // Der Assistent laeuft auch ohne gueltige Konfiguration: er ist das Werkzeug, mit dem
     // eine solche ueberhaupt erst entsteht.
     _assistant.loop();
+
+#if defined(OPENKNX_WEBSERVER) && defined(ARDUINO_ARCH_ESP32)
+    _webPage.loop();
+#endif
 }
 
 // Alle Antworten beginnen mit [0]=Status (0 = angenommen) und [1]=fertig (0 = laeuft noch).
